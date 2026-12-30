@@ -7,10 +7,45 @@
 //   render: om harFel → <div role="alert"><p>Oj, något gick fel på sidan.</p>
 //             <button type="button" onClick={() => this.setState({ harFel: false })}>Försök igen</button></div>
 //           annars this.props.children
-import type { ReactNode } from "react";
 
-type Props = { children: ReactNode };
+//import { useState } from "react";
 
-export default function ErrorBoundary({ children }: Props) {
-  return <>{children}</>;
+import { Component, type ErrorInfo, type ReactNode } from 'react'
+// Typer för props (innehållet inuti komponenten) och state (om ett fel har hänt)
+type Props = { children: ReactNode }
+type State = { harFel: boolean }
+
+// Viktigt: Måste stå 'class' och 'extends Component<Props, State>' här! för att fånga renderingsfel
+//export default function ErrorBoundary({ children }: Props) {
+
+export default class ErrorBoundary extends Component<Props, State> {
+    // Startläge: inget fel har inträffat ännu
+    state: State = { harFel: false }
+    // Körs automatiskt när ett barn kastar ett fel -> uppdaterar state så reservvyn visas
+    static getDerivedStateFromError(): State {
+        return { harFel: true }
+    }
+    // Loggar själva felet och vilken komponent det hände i (bra för felsökning)
+    componentDidCatch(error: Error, info: ErrorInfo) {
+        console.error('ErrorBoundary fångade:', error, info.componentStack)
+    }
+
+    render() {
+        // Om ett fel har fångats: visa ett felmeddelande och en knapp för att återställa
+        if (this.state.harFel) {
+            return (
+                <div role="alert">
+                    <p>Oj, något gick fel på sidan.</p>
+                    <button
+                        type="button"
+                        onClick={() => this.setState({ harFel: false })}
+                    >
+                        Försök igen
+                    </button>
+                </div>
+            )
+        }
+        // Allt rätt: visa allt innehåll som vanligt
+        return this.props.children
+    }
 }
